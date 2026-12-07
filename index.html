@@ -7,17 +7,17 @@
 // ★ 設定欄：uid に正式URL末尾の32桁のモデルID、または正式URL・埋め込みURLを入力。
 // credit は許諾条件に応じて提供元の表記を入力してください。
 const MODELS = [
- {name:'ティラノサウルス',sub:'恐竜',short:'https://skfb.ly/6Y6Yq',uid:'',credit:'文化庁委託事業による国立科学博物館およびTOPPAN株式会社の成果物',enabled:true},
- {name:'トリケラトプス',sub:'恐竜',short:'https://skfb.ly/6Ypqp',uid:'',credit:'文化庁委託事業による国立科学博物館およびTOPPAN株式会社の成果物',enabled:true},
- {name:'ホベツアラキリュウ',sub:'クビナガリュウのなかま',short:'https://skfb.ly/oUrTX',uid:'',credit:'原標本所蔵：むかわ町穂別恐竜博物館',enabled:true},
- {name:'カムイサウルス',sub:'恐竜・頭骨',short:'https://skfb.ly/6YqwN',uid:'',credit:'原標本所蔵：むかわ町穂別恐竜博物館',enabled:true},
- {name:'ニッポノサウルス',sub:'恐竜',short:'https://skfb.ly/6YqyK',uid:'',credit:'',enabled:false}
+ {name:'ティラノサウルス',sub:'恐竜',short:'https://skfb.ly/6Y6Yq',uid:'f041af1e2e2b4869ae30ffbf36d7f1ed',credit:'文化庁委託事業による国立科学博物館およびTOPPAN株式会社の成果物',enabled:true},
+ {name:'トリケラトプス',sub:'恐竜',short:'https://skfb.ly/6Ypqp',uid:'424f3348f98a4ee297c82f6045d6780a',credit:'文化庁委託事業による国立科学博物館およびTOPPAN株式会社の成果物',enabled:true},
+ {name:'ホベツアラキリュウ',sub:'クビナガリュウのなかま',short:'https://skfb.ly/oUrTX',uid:'c94004430a4346519690212d76ba3a81',credit:'原標本所蔵：むかわ町穂別恐竜博物館',enabled:true},
+ {name:'カムイサウルス',sub:'恐竜・頭骨',short:'https://skfb.ly/6YqwN',uid:'00190521cc97443f82b99f0ad71dd5dd',credit:'原標本所蔵：むかわ町穂別恐竜博物館',enabled:true},
+ {name:'ニッポノサウルス',sub:'恐竜',short:'https://skfb.ly/6YqyK',uid:'f7f467ea80e145bd9271b320dd07e1b1',credit:'',enabled:false}
 ];
 const menu=document.querySelector('#menu'),frame=document.querySelector('#frame'),message=document.querySelector('#message'),title=document.querySelector('#title'),credit=document.querySelector('#credit');
-const active=MODELS.filter(m=>m.enabled);let current=0, token=0;const cache=new Map();
+const active=MODELS.filter(m=>m.enabled);let current=0, token=0;
 function getID(s){return String(s||'').match(/(?:^|[-/])([a-f0-9]{32})(?=$|[/?#])/i)?.[1]||'';}
 function showMessage(s){frame.hidden=true;frame.removeAttribute('src');message.hidden=false;message.textContent=s;}
-async function resolve(m){const id=getID(m.uid);if(id)return id;if(cache.has(m.short))return cache.get(m.short);const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch('https://sketchfab.com/oembed?url='+encodeURIComponent(m.short),{signal:controller.signal});if(!r.ok)throw Error();const d=await r.json();const doc=new DOMParser().parseFromString(d.html||'','text/html');const source=doc.querySelector('iframe')?.getAttribute('src');const u=new URL(source);if(u.hostname!=='sketchfab.com')throw Error();const found=getID(u.pathname);if(!found)throw Error();cache.set(m.short,found);return found;}finally{clearTimeout(timeout);}}
+function resolve(m){const id=getID(m.uid);if(!id)throw Error('Missing model ID');return id;}
 active.forEach((m,i)=>{const b=document.createElement('button');b.className='choice';b.type='button';const n=document.createElement('span');n.className='num';n.textContent=String(i+1).padStart(2,'0');const label=document.createElement('span');label.className='name';label.textContent=m.name;const sub=document.createElement('span');sub.className='sub';sub.textContent=m.sub;label.append(sub);b.append(n,label);b.addEventListener('click',()=>select(i));menu.append(b);});
 async function select(i){const m=active[i];if(!m)return;current=i;const t=++token;title.textContent=m.name;credit.textContent=m.credit;credit.hidden=!m.credit;menu.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));showMessage('3D標本を読み込んでいます…');try{const id=await resolve(m);if(t!==token)return;frame.title=m.name+'の3D標本';frame.src='https://sketchfab.com/models/'+id+'/embed?autostart=1&ui_hint=2&ui_vr=0&ui_fullscreen=0';message.hidden=true;frame.hidden=false;}catch(e){if(t===token)showMessage('標本を表示できませんでした。スタッフにお知らせください。');}}
 document.querySelector('#reset').addEventListener('click',()=>select(current));select(0);
